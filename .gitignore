@@ -1,0 +1,14 @@
+data/
+data_synth/
+artifacts/
+*.gz
+*.tar
+*.zip
+*.npz
+*.npy
+*.pt
+*.pkl
+.venv/
+venv/
+__pycache__/
+.ipynb_checkpoints/
