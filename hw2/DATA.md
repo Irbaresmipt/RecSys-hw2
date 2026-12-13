@@ -12,11 +12,15 @@ curl -L -o zen_dataset.tar.gz "https://www.dropbox.com/s/5ugsinj434yzmu6/zen_dat
 tar -xzf zen_dataset.tar.gz -C data
 # если файлы распаковались во вложенную папку:
 find data -mindepth 2 -name '*.gz' -exec mv {} data/ \;
-python -m models.inspect_data data   # проверить формат
+python -m models.inspect_data data
 ```
 
-Нужны `data/user_ratings.gz` и `data/item_meta.gz`. Ожидается одна запись на строку; у пользователя есть
-словари `trainRatings` и `testRatings`, у объекта — `itemId`/`item_id`/`id` и текстовые поля.
+Нужны `data/user_ratings.gz` и `data/item_meta.gz`. Это CSV в gzip:
+
+- `user_ratings.gz`: `userId`, `trainRatings`, `testRatings` (словари `{itemId: 0/1}` строкой);
+- `item_meta.gz`: `itemId`, `title`, `content`.
+
+Первый столбец без имени (номер строки) не используется.
 
 ## Подвыборка
 

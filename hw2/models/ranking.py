@@ -1,4 +1,3 @@
-"""Пользовательские кандидаты из i2i-списков, оценка выдач и финальный ранкер (LambdaRank)."""
 from dataclasses import dataclass
 
 import lightgbm as lgb
@@ -20,11 +19,11 @@ RANKER_FEATURES = [
 class Lists:
     indptr: np.ndarray
     cand: np.ndarray
-    x: np.ndarray        # признаки пар
+    x: np.ndarray
     rrf: np.ndarray
     rel: np.ndarray
     attr: np.ndarray
-    keep: np.ndarray     # прошли фильтр релевантности
+    keep: np.ndarray
 
 
 def seen_items(ds, u, split):
@@ -34,7 +33,6 @@ def seen_items(ds, u, split):
 
 
 def user_candidates(ds, lists, u, split, cfg, filtered=True):
-    """Уникальные кандидаты (не более M по сумме RRF) и агрегаты по опорным объектам."""
     anchors = user_anchors(ds, u, cfg)
     idx = pair_positions(lists.indptr, anchors)
     if filtered:
@@ -51,7 +49,6 @@ def user_candidates(ds, lists, u, split, cfg, filtered=True):
         np.maximum.at(mx, inv, v[idx])
         total = np.bincount(inv, v[idx], n)
         agg.update({f"{name}_max": mx, f"{name}_sum": total, f"{name}_mean": total / np.maximum(count, 1)})
-    # столбцы PairFeaturizer: 0 cos_als, 1 cos_gcn, 4 p_b_given_a
     for name, col in (("cos_als_max", 0), ("cos_gcn_max", 1), ("p_b_given_a_max", 4)):
         mx = np.full(n, -1.0)
         np.maximum.at(mx, inv, lists.x[idx, col])
@@ -125,7 +122,6 @@ def popular_items(pop, seen, k):
 
 
 def recommend(method, ds, lists, featurizer, ranker, u, split, cfg, k=10):
-    """method: popularity | ranker | (rel|attr, sum|max, фильтровать ли)."""
     if method == "popularity":
         return popular_items(featurizer.pop, seen_items(ds, u, split), k)
     if method == "ranker":
@@ -141,7 +137,6 @@ def recommend(method, ds, lists, featurizer, ranker, u, split, cfg, k=10):
 
 
 def evaluate(methods, ds, lists, featurizer, ranker, split, cfg, users=None):
-    """NDCG@10 и Recall@10 на одних и тех же пользователях для всех вариантов."""
     res = {name: [] for name in methods}
     examples = {}
     users = range(ds.n_users) if users is None else users
@@ -164,7 +159,6 @@ def evaluate(methods, ds, lists, featurizer, ranker, split, cfg, users=None):
 
 
 def anchor_group_ndcg(ds, lists, split, cfg):
-    """Один набор пар (после фильтра) в трёх порядках внутри «пользователь — опорный объект»."""
     res = {"релевантность": [], "аттрактивность": [], "случайный": []}
     lab = np.full(ds.n_items, -1, np.int8)
     rng = np.random.default_rng(cfg.seed)

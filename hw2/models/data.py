@@ -1,9 +1,5 @@
-"""Чтение архива, воспроизводимая подвыборка и разбиения.
-
-Временных меток в словарях оценок нет, поэтому trainRatings делится случайно
-внутри пользователя; зерно зависит от (seed, user), а не от порядка обхода.
-"""
 import ast
+import csv
 import gzip
 import hashlib
 import heapq
@@ -15,33 +11,19 @@ import pandas as pd
 import scipy.sparse as sp
 
 
-def _parse(line):
-    s = line.strip().rstrip(",")
-    if not s or s in "[]":
-        return None
-    start = s.find("{")
-    prefix, body = s[:start].strip(" \t:\"'"), s[start:]
-    try:
-        obj = json.loads(body)
+def _parse_ratings(s):
+    if not s:
+        return {}
+    try:                      
+        return json.loads(s.replace("'", '"'))
     except json.JSONDecodeError:
-        obj = ast.literal_eval(body)
-    if prefix and isinstance(obj, dict):
-        obj.setdefault("userId", prefix)
-    return obj
+        return ast.literal_eval(s)
 
 
 def iter_records(path):
-    """Записи из .gz: по одной на строку (JSON или python-литерал)."""
-    with gzip.open(path, "rt", encoding="utf-8") as f:
-        for n, line in enumerate(f):
-            try:
-                rec = _parse(line)
-            except (ValueError, SyntaxError) as e:
-                raise ValueError(
-                    f"{path}: строка {n + 1} не разобрана. Посмотрите формат: "
-                    "python -m models.inspect_data data") from e
-            if rec is not None:
-                yield rec
+    csv.field_size_limit(2**31 - 1)
+    with gzip.open(path, "rt", encoding="utf-8", newline="") as f:
+        yield from csv.DictReader(f)
 
 
 def _clean(d):
@@ -49,11 +31,11 @@ def _clean(d):
 
 
 def iter_users(path):
-    for n, rec in enumerate(iter_records(path)):
+    for rec in iter_records(path):
         if "trainRatings" not in rec:
             raise ValueError(f"В записи нет trainRatings, ключи: {list(rec)[:10]}")
-        uid = rec.get("userId", rec.get("user_id", rec.get("id", n)))
-        yield str(uid), _clean(rec["trainRatings"]), _clean(rec.get("testRatings"))
+        yield (rec["userId"], _clean(_parse_ratings(rec["trainRatings"])),
+               _clean(_parse_ratings(rec["testRatings"])))
 
 
 def _hash(seed, key):
@@ -61,7 +43,6 @@ def _hash(seed, key):
 
 
 def sample_users(path, cfg):
-    """Один проход: статистика до фильтрации и n_users с наименьшим хешем."""
     heap, items = [], set()
     stats = dict(users=0, train_interactions=0, test_interactions=0, eligible_users=0)
     for uid, tr, te in iter_users(path):
@@ -84,27 +65,14 @@ def sample_users(path, cfg):
 
 
 def load_meta(path, wanted):
-    """item_id -> (title, text) только для нужных объектов."""
     meta = {}
     for rec in iter_records(path):
-        key = next((k for k in ("itemId", "item_id", "id") if k in rec), None)
-        if key is None:
-            if all(isinstance(v, dict) for v in rec.values()):
-                pairs = rec.items()          # формат {id: {...}}
-            else:
-                raise ValueError(f"Не найден id объекта, ключи: {list(rec)}")
-        else:
-            pairs = [(rec[key], rec)]
-        for iid, r in pairs:
-            iid = str(iid)
-            if iid not in wanted:
-                continue
-            strings = {k: v for k, v in r.items()
-                       if isinstance(v, str) and k not in ("itemId", "item_id", "id", "url")}
-            title = next((v for k, v in strings.items() if "title" in k.lower()), "")
-            body = " ".join(v for k, v in strings.items() if "title" not in k.lower())
-            if title or body:
-                meta[iid] = (title, body)
+        iid = rec["itemId"]
+        if iid not in wanted:
+            continue
+        title, body = (rec.get("title") or "").strip(), (rec.get("content") or "").strip()
+        if title or body:
+            meta[iid] = (title, body)
     return meta
 
 
@@ -114,10 +82,10 @@ class Dataset:
     item_ids: list
     titles: list
     texts: list
-    pos: dict            # split -> CSR users×items с оценками 1
-    neg: dict            # split -> CSR users×items с оценками 0
+    pos: dict
+    neg: dict
     seen_train: sp.csr_matrix
-    test_targets_total: np.ndarray   # все тестовые единицы, включая вне каталога
+    test_targets_total: np.ndarray
     stats: pd.DataFrame
 
     @property

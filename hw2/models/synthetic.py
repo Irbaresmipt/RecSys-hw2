@@ -1,7 +1,3 @@
-"""Искусственный архив того же вида для проверки кода. Результаты на нём ничего не значат.
-
-python -m models.synthetic data_synth
-"""
 import gzip
 import json
 import os

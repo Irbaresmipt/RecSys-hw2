@@ -1,4 +1,3 @@
-"""Текстовые представления объектов."""
 import re
 
 import numpy as np
@@ -8,7 +7,6 @@ from sklearn.preprocessing import normalize
 
 
 def _stem(s):
-    # грубая нормализация русской морфологии: префикс слова длиной 6
     return " ".join(w[:6] for w in re.findall(r"[a-zа-я0-9]{3,}", s.lower().replace("ё", "е")))
 
 
@@ -24,7 +22,7 @@ def title_char_matrix(ds):
 
 
 def encoder_embeddings(ds, cfg, lexical):
-    if cfg.encoder_name == "lsa":   # без скачивания моделей, только для проверки кода
+    if cfg.encoder_name == "lsa":
         dim = min(64, lexical.shape[1] - 1)
         return normalize(TruncatedSVD(dim, random_state=cfg.seed).fit_transform(lexical)).astype(np.float32)
     from sentence_transformers import SentenceTransformer

@@ -1,4 +1,3 @@
-"""python -m models.inspect_data data — показать начало файлов архива."""
 import gzip
 import sys
 

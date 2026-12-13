@@ -21,7 +21,7 @@ class Config:
     als_alpha: float = 20.0
     gcn_dim: int = 64
     gcn_layers: int = 3
-    gcn_epochs: int = 20
+    gcn_epochs: int = 30
     gcn_batch: int = 8192
     gcn_lr: float = 5e-3
     gcn_reg: float = 1e-4

@@ -1,4 +1,3 @@
-"""Генераторы i2i-списков: co-occurrence, ALS, LightGCN, контентный (энкодер)."""
 import numpy as np
 import scipy.sparse as sp
 from implicit.als import AlternatingLeastSquares
@@ -46,7 +45,6 @@ def fit_als(likes, cfg):
 
 
 def fit_lightgcn(likes, cfg, verbose=True):
-    """LightGCN на графе «пользователь — понравившийся объект», BPR-loss."""
     import torch
 
     torch.manual_seed(cfg.seed)
@@ -93,10 +91,6 @@ def fit_lightgcn(likes, cfg, verbose=True):
 
 
 def merge_candidates(neigh):
-    """Объединение списков источников.
-
-    Возвращает indptr, cand, rrf (ретривальный скор) и принадлежность источникам.
-    """
     n = len(next(iter(neigh.values())))
     indptr, cands, rrfs, flags = [0], [], [], []
     for a in range(n):

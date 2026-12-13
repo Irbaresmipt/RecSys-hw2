@@ -1,10 +1,8 @@
-"""P(оценка b = 1 | пользователю понравился a)."""
 import lightgbm as lgb
 import numpy as np
 
 
 def user_anchors(ds, u, cfg):
-    """Понравившиеся объекты из history, не более max_anchors (воспроизводимо)."""
     m = ds.pos["history"]
     items = m.indices[m.indptr[u]:m.indptr[u + 1]]
     if len(items) > cfg.max_anchors:
@@ -13,7 +11,6 @@ def user_anchors(ds, u, cfg):
 
 
 def pair_positions(indptr, anchors):
-    """Индексы всех пар из списков указанных опорных объектов."""
     if len(anchors) == 0:
         return np.empty(0, np.int64)
     return np.concatenate([np.arange(indptr[a], indptr[a + 1]) for a in anchors])

@@ -1,8 +1,3 @@
-"""Слабая разметка пар и модель релевантности.
-
-Разметка строится из лексического сходства и близости энкодера. Ни то, ни другое
-не входит в признаки модели, иначе она просто повторяла бы правило разметки.
-"""
 import lightgbm as lgb
 import numpy as np
 from sklearn.metrics import roc_auc_score
@@ -18,7 +13,6 @@ class AutoLabeler:
         self.emb_hi, self.emb_lo = np.quantile(emb, [0.75, 0.50])
 
     def __call__(self, a, b):
-        """1 — связаны, 0 — не связаны, -1 — неоднозначно."""
         lex, emb = cosine_sparse(self.lexical, a, b), cosine_dense(self.encoder, a, b)
         y = np.full(len(a), -1, np.int8)
         y[(lex >= self.lex_hi) & (emb >= self.emb_hi)] = 1
@@ -27,7 +21,6 @@ class AutoLabeler:
 
 
 def train_relevance(featurizer, labeler, anchors, cands, n_items, cfg):
-    """Разбиение по опорным объектам: 70% train, 10% early stopping, 20% eval."""
     rng = np.random.default_rng(cfg.seed)
     group = rng.choice(3, size=n_items, p=[0.7, 0.1, 0.2])
     n_cand = min(int(cfg.n_label_pairs * 0.8), len(anchors))

@@ -4,7 +4,6 @@ _DISC = 1 / np.log2(np.arange(2, 12))
 
 
 def ndcg_recall(recs, targets, k=10):
-    """recs — упорядоченные объекты, targets — множество всех допустимых целей."""
     hits = np.array([i in targets for i in recs[:k]], float)
     ideal = _DISC[:min(k, len(targets))].sum()
     return float(hits @ _DISC[:len(hits)] / ideal), float(hits.sum() / len(targets))
